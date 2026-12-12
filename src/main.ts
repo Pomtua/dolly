@@ -17,6 +17,13 @@ function project(p: Vec3): Point2 {
   return { x: F * p.x / p.z + canvas.clientWidth / 2, y: F * p.y / p.z + canvas.clientHeight / 2 }
 }
 
+function rotateZ(p: Vec3, deg: number): Vec3 {
+  const rad: number = deg * Math.PI / 180;
+  const newX: number = p.x * Math.cos(rad) - p.y * Math.sin(rad);
+  const newY: number = p.x * Math.sin(rad) + p.y * Math.cos(rad);
+  return { x: newX, y: newY, z: p.z };
+}
+
 function addLine3(a: Vec3, b: Vec3) {
   const startPoint = project({ x: a.x, y: a.y, z: a.z });
   const endPoint = project({ x: b.x, y: b.y, z: b.z });
@@ -24,7 +31,7 @@ function addLine3(a: Vec3, b: Vec3) {
   ctx.lineTo(endPoint.x, endPoint.y);
 }
 
-function draw(camZ: number) {
+function draw(camZ: number, deg: number) {
   const dpr = window.devicePixelRatio;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -36,13 +43,13 @@ function draw(camZ: number) {
   for (let i = -5; i <= 5; i++) {
     const start: Vec3 = { x: i, y: 1, z: 1 };
     const end: Vec3 = { x: i, y: 1, z: 20 };
-    addLine3(start, end);
+    addLine3(rotateZ(start, deg), rotateZ(end, deg));
   }
 
   for (let i = 1; i <= 20; i++) {
     const start: Vec3 = { x: -5, y: 1, z: (1 - camZ % 1) + i };
     const end: Vec3 = { x: 5, y: 1, z: (1 - camZ % 1) + i };
-    addLine3(start, end);
+    addLine3(rotateZ(start, deg), rotateZ(end, deg));
   }
   ctx.stroke();
 
@@ -59,7 +66,10 @@ function tick(now: number) {
     last = now;
     camZ += 2 * dt;
   }
-  draw(camZ);
+  const t = now / 1000;
+  const T = 4;
+  const deg = 10 * Math.sin(2 * Math.PI * t / T);
+  draw(camZ, deg);
   ctx.fillStyle = '#fff';
   ctx.font = '20px monospace';
   ctx.fillText(`now: ${now}`, canvas.clientWidth / 2 - 50, canvas.clientHeight / 2 - 50);
