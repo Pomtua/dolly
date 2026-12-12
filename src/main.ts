@@ -31,7 +31,7 @@ function addLine3(a: Vec3, b: Vec3) {
   ctx.lineTo(endPoint.x, endPoint.y);
 }
 
-function draw(camZ: number, deg: number) {
+function draw(camX: number, camZ: number, deg: number) {
   const dpr = window.devicePixelRatio;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -41,20 +41,22 @@ function draw(camZ: number, deg: number) {
   ctx.strokeStyle = '#fff';
   ctx.beginPath();
   for (let i = -5; i <= 5; i++) {
-    const start: Vec3 = { x: i, y: 1, z: 1 };
-    const end: Vec3 = { x: i, y: 1, z: 20 };
+    const start: Vec3 = { x: i - camX, y: 1, z: 1 };
+    const end: Vec3 = { x: i - camX, y: 1, z: 20 };
     addLine3(rotateZ(start, deg), rotateZ(end, deg));
   }
 
   for (let i = 1; i <= 20; i++) {
-    const start: Vec3 = { x: -5, y: 1, z: (1 - camZ % 1) + i };
-    const end: Vec3 = { x: 5, y: 1, z: (1 - camZ % 1) + i };
+    const start: Vec3 = { x: -5 - camX, y: 1, z: (1 - camZ % 1) + i };
+    const end: Vec3 = { x: 5 - camX, y: 1, z: (1 - camZ % 1) + i };
     addLine3(rotateZ(start, deg), rotateZ(end, deg));
   }
   ctx.stroke();
 
 }
 
+let camX: number = 0;
+let targetX: number = 0;
 let camZ: number = 0;
 let last: number = -1;
 
@@ -65,11 +67,14 @@ function tick(now: number) {
     const dt = (now - last) / 1000;
     last = now;
     camZ += 2 * dt;
+    const K = 1;
+    const move = 1 - Math.exp(-K * dt);
+    camX += move * (targetX - camX);
   }
   const t = now / 1000;
   const T = 4;
   const deg = 10 * Math.sin(2 * Math.PI * t / T);
-  draw(camZ, deg);
+  draw(camX, camZ, deg);
   ctx.fillStyle = '#fff';
   ctx.font = '20px monospace';
   ctx.fillText(`now: ${now}`, canvas.clientWidth / 2 - 50, canvas.clientHeight / 2 - 50);
@@ -78,6 +83,10 @@ function tick(now: number) {
 }
 
 window.addEventListener('resize', () => { calculateSize(); });
+window.addEventListener('mousemove', (e) => {
+  const norm = e.clientX / canvas.clientWidth * 4 - 2;
+  targetX = norm;
+});
 
 calculateSize();
 requestAnimationFrame(tick);
