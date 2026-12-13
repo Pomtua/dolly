@@ -53,24 +53,36 @@ function draw(camX: number, camZ: number, deg: number) {
   }
   ctx.stroke();
 
-  const word = "hello, dolly";
   const TEXT_Z = 5;
   const TEXT_HEIGHT = 0.2;
   const fontRad = deg * Math.PI / 180;
   const size = F * TEXT_HEIGHT / TEXT_Z;
+  const OFFSET_Y = -1;
+  const CHAR_WIDTH = 0.11;
+  const LINE_HEIGHT = 0.3;
   ctx.font = (`${size}px monospace`);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff';
 
-  for (let i = 0; i < word.length; i++) {
-    const start: Vec3 = { x: -1 - camX + i * 0.11, y: 0, z: TEXT_Z };
-    const point: Point2 = project(rotateZ(start, deg));
-    ctx.save();
-    ctx.translate(point.x, point.y);
-    ctx.rotate(fontRad);
-    ctx.fillText(word[i], 0, 0);
-    ctx.restore();
+  const lines: string[] = [
+    "function tick(now) {",
+    "  camZ += 2 * dt;",
+    "  draw(camX, camZ);",
+    "  requestAnimationFrame(tick);",
+    "}",
+  ];
+  for (let j = 0; j < lines.length; j++) {
+    const line = lines[j];
+    for (let i = 0; i < line.length; i++) {
+      const start: Vec3 = { x: -1 - camX + i * CHAR_WIDTH, y: (j - (lines.length - 1) / 2) * LINE_HEIGHT + OFFSET_Y, z: TEXT_Z };
+      const point: Point2 = project(rotateZ(start, deg));
+      ctx.save();
+      ctx.translate(point.x, point.y);
+      ctx.rotate(fontRad);
+      ctx.fillText(line[i], 0, 0);
+      ctx.restore();
+    }
   }
 }
 
