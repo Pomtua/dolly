@@ -53,6 +53,25 @@ function draw(camX: number, camZ: number, deg: number) {
   }
   ctx.stroke();
 
+  const word = "hello, dolly";
+  const TEXT_Z = 5;
+  const TEXT_HEIGHT = 0.2;
+  const fontRad = deg * Math.PI / 180;
+  const size = F * TEXT_HEIGHT / TEXT_Z;
+  ctx.font = (`${size}px monospace`);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff';
+
+  for (let i = 0; i < word.length; i++) {
+    const start: Vec3 = { x: -1 - camX + i * 0.11, y: 0, z: TEXT_Z };
+    const point: Point2 = project(rotateZ(start, deg));
+    ctx.save();
+    ctx.translate(point.x, point.y);
+    ctx.rotate(fontRad);
+    ctx.fillText(word[i], 0, 0);
+    ctx.restore();
+  }
 }
 
 let camX: number = 0;
@@ -75,9 +94,6 @@ function tick(now: number) {
   const T = 4;
   const deg = 10 * Math.sin(2 * Math.PI * t / T);
   draw(camX, camZ, deg);
-  ctx.fillStyle = '#fff';
-  ctx.font = '20px monospace';
-  ctx.fillText(`now: ${now}`, canvas.clientWidth / 2 - 50, canvas.clientHeight / 2 - 50);
   requestAnimationFrame(tick);
 
 }
