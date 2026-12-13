@@ -31,7 +31,40 @@ function addLine3(a: Vec3, b: Vec3) {
   ctx.lineTo(endPoint.x, endPoint.y);
 }
 
-function draw(camX: number, camZ: number, deg: number) {
+function drawCode(lines: string[], t: number, deg: number, camX: number) {
+  const TEXT_Z = 5;
+  const TEXT_HEIGHT = 0.2;
+  const fontRad = deg * Math.PI / 180;
+  const size = F * TEXT_HEIGHT / TEXT_Z;
+  const OFFSET_Y = -1;
+  const CHAR_WIDTH = 0.11;
+  const LINE_HEIGHT = 0.3;
+  const limit = Math.floor(t * 15);
+  ctx.font = (`${size}px monospace`);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff';
+
+  let count = 0;
+  for (let j = 0; j < lines.length; j++) {
+    const line = lines[j];
+    for (let i = 0; i < line.length; i++) {
+      if (count >= limit) {
+        return;
+      }
+      const start: Vec3 = { x: -1 - camX + i * CHAR_WIDTH, y: (j - (lines.length - 1) / 2) * LINE_HEIGHT + OFFSET_Y, z: TEXT_Z };
+      const point: Point2 = project(rotateZ(start, deg));
+      ctx.save();
+      ctx.translate(point.x, point.y);
+      ctx.rotate(fontRad);
+      ctx.fillText(line[i], 0, 0);
+      ctx.restore();
+      count++;
+    }
+  }
+}
+
+function draw(camX: number, camZ: number, deg: number, t: number) {
   const dpr = window.devicePixelRatio;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -53,18 +86,6 @@ function draw(camX: number, camZ: number, deg: number) {
   }
   ctx.stroke();
 
-  const TEXT_Z = 5;
-  const TEXT_HEIGHT = 0.2;
-  const fontRad = deg * Math.PI / 180;
-  const size = F * TEXT_HEIGHT / TEXT_Z;
-  const OFFSET_Y = -1;
-  const CHAR_WIDTH = 0.11;
-  const LINE_HEIGHT = 0.3;
-  ctx.font = (`${size}px monospace`);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#fff';
-
   const lines: string[] = [
     "function tick(now) {",
     "  camZ += 2 * dt;",
@@ -72,18 +93,7 @@ function draw(camX: number, camZ: number, deg: number) {
     "  requestAnimationFrame(tick);",
     "}",
   ];
-  for (let j = 0; j < lines.length; j++) {
-    const line = lines[j];
-    for (let i = 0; i < line.length; i++) {
-      const start: Vec3 = { x: -1 - camX + i * CHAR_WIDTH, y: (j - (lines.length - 1) / 2) * LINE_HEIGHT + OFFSET_Y, z: TEXT_Z };
-      const point: Point2 = project(rotateZ(start, deg));
-      ctx.save();
-      ctx.translate(point.x, point.y);
-      ctx.rotate(fontRad);
-      ctx.fillText(line[i], 0, 0);
-      ctx.restore();
-    }
-  }
+  drawCode(lines, t, deg, camX);
 }
 
 let camX: number = 0;
@@ -105,7 +115,7 @@ function tick(now: number) {
   const t = now / 1000;
   const T = 4;
   const deg = 10 * Math.sin(2 * Math.PI * t / T);
-  draw(camX, camZ, deg);
+  draw(camX, camZ, deg, t);
   requestAnimationFrame(tick);
 
 }
