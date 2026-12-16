@@ -9,12 +9,19 @@ function calculateSize() {
   canvas.height = canvas.clientHeight * dpr;
 }
 
-type Point2 = { x: number, y: number };
-type Vec3 = { x: number, y: number, z: number };
-const F = 500
+type Point2 = {
+  x: number;
+  y: number;
+};
+type Vec3 = {
+  x: number;
+  y: number;
+  z: number;
+};
+const F = 500;
 
 function project(p: Vec3): Point2 {
-  return { x: F * p.x / p.z + canvas.clientWidth / 2, y: F * p.y / p.z + canvas.clientHeight / 2 }
+  return { x: F * p.x / p.z + canvas.clientWidth / 2, y: F * p.y / p.z + canvas.clientHeight / 2 };
 }
 
 function rotateZ(p: Vec3, deg: number): Vec3 {
@@ -31,7 +38,7 @@ function addLine3(a: Vec3, b: Vec3) {
   ctx.lineTo(endPoint.x, endPoint.y);
 }
 
-function drawCode(lines: string[], t: number, deg: number, camX: number): number {
+function drawCode(lines: string[], t: number, deg: number, camX: number, camY: number): Point2 {
   const TEXT_Z = 5;
   const TEXT_HEIGHT = 0.2;
   const fontRad = deg * Math.PI / 180;
@@ -49,8 +56,12 @@ function drawCode(lines: string[], t: number, deg: number, camX: number): number
     return -1 + col * CHAR_WIDTH;
   }
 
+  function charWorldY(row: number): number {
+    return (row - (lines.length - 1) / 2) * LINE_HEIGHT + OFFSET_Y;
+  }
+
   function charPoint(row: number, col: number): Point2 {
-    const start: Vec3 = { x: charWorldX(col) - camX, y: (row - (lines.length - 1) / 2) * LINE_HEIGHT + OFFSET_Y, z: TEXT_Z };
+    const start: Vec3 = { x: charWorldX(col) - camX, y: charWorldY(row) - camY, z: TEXT_Z };
     const point: Point2 = project(rotateZ(start, deg));
     return point;
   }
@@ -80,17 +91,17 @@ function drawCode(lines: string[], t: number, deg: number, camX: number): number
     for (let col = 0; col < line.length; col++) {
       if (count >= limit) {
         drawAtChar(row, col, drawCursor);
-        return charWorldX(col);
+        return { x: charWorldX(col), y: charWorldY(row) };
       }
       drawAtChar(row, col, () => ctx.fillText(line[col], 0, 0));
       count++;
     }
   }
   drawAtChar(lines.length - 1, lines[lines.length - 1].length, drawCursor);
-  return charWorldX(lines[lines.length - 1].length);
+  return { x: charWorldX(lines[lines.length - 1].length), y: charWorldY(lines.length - 1) };
 }
 
-function draw(camX: number, camZ: number, deg: number, t: number): number {
+function draw(camX: number, camY: number, camZ: number, deg: number, t: number): Point2 {
   const dpr = window.devicePixelRatio;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -100,14 +111,14 @@ function draw(camX: number, camZ: number, deg: number, t: number): number {
   ctx.strokeStyle = '#fff';
   ctx.beginPath();
   for (let i = -5; i <= 5; i++) {
-    const start: Vec3 = { x: i - camX, y: 1, z: 1 };
-    const end: Vec3 = { x: i - camX, y: 1, z: 20 };
+    const start: Vec3 = { x: i - camX, y: 1 - camY, z: 1 };
+    const end: Vec3 = { x: i - camX, y: 1 - camY, z: 20 };
     addLine3(rotateZ(start, deg), rotateZ(end, deg));
   }
 
   for (let i = 1; i <= 20; i++) {
-    const start: Vec3 = { x: -5 - camX, y: 1, z: (1 - camZ % 1) + i };
-    const end: Vec3 = { x: 5 - camX, y: 1, z: (1 - camZ % 1) + i };
+    const start: Vec3 = { x: -5 - camX, y: 1 - camY, z: (1 - camZ % 1) + i };
+    const end: Vec3 = { x: 5 - camX, y: 1 - camY, z: (1 - camZ % 1) + i };
     addLine3(rotateZ(start, deg), rotateZ(end, deg));
   }
   ctx.stroke();
@@ -119,12 +130,14 @@ function draw(camX: number, camZ: number, deg: number, t: number): number {
     "  requestAnimationFrame(tick);",
     "}",
   ];
-  const charX = drawCode(lines, t, deg, camX);
-  return charX;
+  const char: Point2 = drawCode(lines, t, deg, camX, camY);
+  return char;
 }
 
 let camX: number = 0;
+let camY: number = 0;
 let targetX: number = 0;
+let targetY: number = 0;
 let camZ: number = 0;
 let last: number = -1;
 
@@ -138,12 +151,14 @@ function tick(now: number) {
     const K = 1;
     const move = 1 - Math.exp(-K * dt);
     camX += move * (targetX - camX);
+    camY += move * (targetY - camY);
   }
   const t = now / 1000;
   const T = 4;
-  const deg = 10 * Math.sin(2 * Math.PI * t / T);
-  const charX = draw(camX, camZ, deg, t);
-  targetX = charX;
+  const deg = 0 * Math.sin(2 * Math.PI * t / T);
+  const cursor = draw(camX, camY, camZ, deg, t);
+  targetX = cursor.x;
+  targetY = cursor.y;
   requestAnimationFrame(tick);
 
 }
