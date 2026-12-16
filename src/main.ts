@@ -4,6 +4,10 @@ const canvas = document.querySelector<HTMLCanvasElement>("#screen")!;
 const ctx = canvas.getContext('2d')!;
 const VIDEO_WIDTH = 1080;
 const VIDEO_HEIGHT = 1920;
+const song = new Audio("/media/song.opus");
+const OFFSET_SONG = 29;
+song.currentTime = OFFSET_SONG;
+
 canvas.width = VIDEO_WIDTH;
 canvas.height = VIDEO_HEIGHT;
 
@@ -136,29 +140,44 @@ let camY: number = 0;
 let targetX: number = 0;
 let targetY: number = 0;
 let camZ: number = 0;
-let last: number = -1;
+let last: number = 0;
 
-function tick(now: number) {
-  if (last === -1) {
-    last = now;
-  } else {
-    const dt = (now - last) / 1000;
-    last = now;
-    camZ += 2 * dt;
-    const K = 1;
-    const move = 1 - Math.exp(-K * dt);
-    camX += move * (targetX - camX);
-    camY += move * (targetY - camY);
-  }
-  const t = now / 1000;
+function tick(_now: number) {
+  const songTime = song.currentTime - OFFSET_SONG;
+  const dt = songTime - last;
+  last = songTime;
+  camZ += 2 * dt;
+  const K = 1;
+  const move = 1 - Math.exp(-K * dt);
+  camX += move * (targetX - camX);
+  camY += move * (targetY - camY);
+
   const T = 4;
-  const deg = 0 * Math.sin(2 * Math.PI * t / T);
-  const cursor = draw(camX, camY, camZ, deg, t);
+  const deg = 0 * Math.sin(2 * Math.PI * songTime / T);
+  const cursor = draw(camX, camY, camZ, deg, songTime);
   targetX = cursor.x;
   targetY = cursor.y;
   requestAnimationFrame(tick);
 
 }
+
+function togglePlay() {
+  if (song.paused) {
+    song.play();
+  } else {
+    song.pause();
+  }
+}
+
+window.addEventListener('click', () => {
+  togglePlay();
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === "Space") {
+    togglePlay();
+  }
+});
 
 requestAnimationFrame(tick);
 
