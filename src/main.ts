@@ -44,24 +44,44 @@ function drawCode(lines: string[], t: number, deg: number, camX: number) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff';
+  function charPoint(row: number, col: number): Point2 {
+    const start: Vec3 = { x: -1 - camX + col * CHAR_WIDTH, y: (row - (lines.length - 1) / 2) * LINE_HEIGHT + OFFSET_Y, z: TEXT_Z };
+    const point: Point2 = project(rotateZ(start, deg));
+    return point;
+  }
+
+  function drawAtChar(row: number, col: number, drawFn: () => void) {
+    const point = charPoint(row, col);
+    ctx.save();
+    ctx.translate(point.x, point.y);
+    ctx.rotate(fontRad);
+    drawFn();
+    ctx.restore();
+  }
+
+  function drawCursor() {
+    const w = F * CHAR_WIDTH / TEXT_Z / 1.5;
+    const h = F * TEXT_HEIGHT / TEXT_Z;
+    const on = Math.floor(t * 3) % 2 === 0;
+    if (on) {
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+    }
+  }
 
   let count = 0;
-  for (let j = 0; j < lines.length; j++) {
-    const line = lines[j];
-    for (let i = 0; i < line.length; i++) {
+
+  for (let row = 0; row < lines.length; row++) {
+    const line = lines[row];
+    for (let col = 0; col < line.length; col++) {
       if (count >= limit) {
+        drawAtChar(row, col, drawCursor);
         return;
       }
-      const start: Vec3 = { x: -1 - camX + i * CHAR_WIDTH, y: (j - (lines.length - 1) / 2) * LINE_HEIGHT + OFFSET_Y, z: TEXT_Z };
-      const point: Point2 = project(rotateZ(start, deg));
-      ctx.save();
-      ctx.translate(point.x, point.y);
-      ctx.rotate(fontRad);
-      ctx.fillText(line[i], 0, 0);
-      ctx.restore();
+      drawAtChar(row, col, () => ctx.fillText(line[col], 0, 0));
       count++;
     }
   }
+  drawAtChar(lines.length - 1, lines[lines.length - 1].length, drawCursor);
 }
 
 function draw(camX: number, camZ: number, deg: number, t: number) {
