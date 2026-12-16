@@ -31,7 +31,7 @@ function addLine3(a: Vec3, b: Vec3) {
   ctx.lineTo(endPoint.x, endPoint.y);
 }
 
-function drawCode(lines: string[], t: number, deg: number, camX: number) {
+function drawCode(lines: string[], t: number, deg: number, camX: number): number {
   const TEXT_Z = 5;
   const TEXT_HEIGHT = 0.2;
   const fontRad = deg * Math.PI / 180;
@@ -44,8 +44,13 @@ function drawCode(lines: string[], t: number, deg: number, camX: number) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff';
+
+  function charWorldX(col: number): number {
+    return -1 + col * CHAR_WIDTH;
+  }
+
   function charPoint(row: number, col: number): Point2 {
-    const start: Vec3 = { x: -1 - camX + col * CHAR_WIDTH, y: (row - (lines.length - 1) / 2) * LINE_HEIGHT + OFFSET_Y, z: TEXT_Z };
+    const start: Vec3 = { x: charWorldX(col) - camX, y: (row - (lines.length - 1) / 2) * LINE_HEIGHT + OFFSET_Y, z: TEXT_Z };
     const point: Point2 = project(rotateZ(start, deg));
     return point;
   }
@@ -75,16 +80,17 @@ function drawCode(lines: string[], t: number, deg: number, camX: number) {
     for (let col = 0; col < line.length; col++) {
       if (count >= limit) {
         drawAtChar(row, col, drawCursor);
-        return;
+        return charWorldX(col);
       }
       drawAtChar(row, col, () => ctx.fillText(line[col], 0, 0));
       count++;
     }
   }
   drawAtChar(lines.length - 1, lines[lines.length - 1].length, drawCursor);
+  return charWorldX(lines[lines.length - 1].length);
 }
 
-function draw(camX: number, camZ: number, deg: number, t: number) {
+function draw(camX: number, camZ: number, deg: number, t: number): number {
   const dpr = window.devicePixelRatio;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -113,7 +119,8 @@ function draw(camX: number, camZ: number, deg: number, t: number) {
     "  requestAnimationFrame(tick);",
     "}",
   ];
-  drawCode(lines, t, deg, camX);
+  const charX = drawCode(lines, t, deg, camX);
+  return charX;
 }
 
 let camX: number = 0;
@@ -135,16 +142,13 @@ function tick(now: number) {
   const t = now / 1000;
   const T = 4;
   const deg = 10 * Math.sin(2 * Math.PI * t / T);
-  draw(camX, camZ, deg, t);
+  const charX = draw(camX, camZ, deg, t);
+  targetX = charX;
   requestAnimationFrame(tick);
 
 }
 
 window.addEventListener('resize', () => { calculateSize(); });
-window.addEventListener('mousemove', (e) => {
-  const norm = e.clientX / canvas.clientWidth * 4 - 2;
-  targetX = norm;
-});
 
 calculateSize();
 requestAnimationFrame(tick);
