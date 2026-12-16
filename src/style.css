@@ -6,8 +6,14 @@ body {
   overflow: hidden;
 }
 
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
 canvas {
   display: block;
-  width: 100vw;
+  aspect-ratio: 9 / 16;
   height: 100vh;
 }

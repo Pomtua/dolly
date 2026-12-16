@@ -2,12 +2,10 @@ import './style.css';
 
 const canvas = document.querySelector<HTMLCanvasElement>("#screen")!;
 const ctx = canvas.getContext('2d')!;
-
-function calculateSize() {
-  const dpr = window.devicePixelRatio;
-  canvas.width = canvas.clientWidth * dpr;
-  canvas.height = canvas.clientHeight * dpr;
-}
+const VIDEO_WIDTH = 1080;
+const VIDEO_HEIGHT = 1920;
+canvas.width = VIDEO_WIDTH;
+canvas.height = VIDEO_HEIGHT;
 
 type Point2 = {
   x: number;
@@ -21,7 +19,7 @@ type Vec3 = {
 const F = 500;
 
 function project(p: Vec3): Point2 {
-  return { x: F * p.x / p.z + canvas.clientWidth / 2, y: F * p.y / p.z + canvas.clientHeight / 2 };
+  return { x: F * p.x / p.z + VIDEO_WIDTH / 2, y: F * p.y / p.z + VIDEO_HEIGHT / 2 };
 }
 
 function rotateZ(p: Vec3, deg: number): Vec3 {
@@ -102,11 +100,10 @@ function drawCode(lines: string[], t: number, deg: number, camX: number, camY: n
 }
 
 function draw(camX: number, camY: number, camZ: number, deg: number, t: number): Point2 {
-  const dpr = window.devicePixelRatio;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.resetTransform();
 
   ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  ctx.fillRect(0, 0, VIDEO_WIDTH, VIDEO_HEIGHT);
 
   ctx.strokeStyle = '#fff';
   ctx.beginPath();
@@ -163,8 +160,5 @@ function tick(now: number) {
 
 }
 
-window.addEventListener('resize', () => { calculateSize(); });
-
-calculateSize();
 requestAnimationFrame(tick);
 
